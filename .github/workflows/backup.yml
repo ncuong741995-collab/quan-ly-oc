@@ -26,7 +26,8 @@ jobs:
           DATABASE_URL: ${{ secrets.SUPABASE_BACKUP_DATABASE_URL }}
           RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
           PG_MAJOR: ${{ vars.BACKUP_POSTGRES_MAJOR || '17' }}
-          PGSSLMODE: require
+          PGSSLMODE: verify-full
+          PGSSLROOTCERT: /tmp/supabase-ca.crt
           PGCONNECT_TIMEOUT: '15'
         shell: bash
         run: |
@@ -36,7 +37,11 @@ jobs:
           [[ "$PG_MAJOR" =~ ^[1-9][0-9]$ ]]
           [[ "$RECIPIENT" == age1* ]]
           umask 077
-          docker run --rm --env DATABASE_URL --env PGSSLMODE --env PGCONNECT_TIMEOUT \
+          curl --fail --silent --show-error --retry 3 \
+            https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt \
+            --output supabase-ca.crt
+          docker run --rm --env DATABASE_URL --env PGSSLMODE --env PGSSLROOTCERT --env PGCONNECT_TIMEOUT \
+            --mount "type=bind,source=$PWD/supabase-ca.crt,target=/tmp/supabase-ca.crt,readonly" \
             "postgres:$PG_MAJOR" sh -ec 'exec pg_dump --dbname="$DATABASE_URL" --no-password --schema=public --data-only --format=custom' \
             | age --encrypt --recipient "$RECIPIENT" --output shop.dump.age
 
