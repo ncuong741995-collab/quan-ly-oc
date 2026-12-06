@@ -70,7 +70,11 @@ try {
     if (next === "cancelled") await page.getByLabel("Lý do hủy").fill("TEST " + TEST_RUN_ID);
     await page.getByRole("button", {name:"Lưu", exact:true}).click();
     if (next === "cancelled" || next === "completed") await verify(page.locator(".badge").filter({hasText:label})).toBeVisible();
-    else await verify(page.getByLabel("Đổi trạng thái đơn").locator("option:checked")).toHaveText(label);
+    else {
+      const status = page.getByLabel("Đổi trạng thái đơn");
+      await verify(status).toHaveValue("");
+      await verify(status.locator("option:checked")).toHaveText(label);
+    }
   }
   async function confirmStock(quantity) {
     await page.goto(productURL);
