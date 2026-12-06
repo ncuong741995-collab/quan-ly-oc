@@ -1,0 +1,34 @@
+.account-forms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 18px;
+  align-items: start;
+  max-width: 1020px;
+}
+
+.account-team {
+  margin-top: 18px;
+  max-width: 1020px;
+}
+
+.account-staff {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) auto minmax(150px, 220px);
+  gap: 14px;
+  align-items: start;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.account-staff:first-child { margin-top: 12px; }
+.account-staff .badge { justify-self: start; }
+.account-locked { background: #f2e8e4; color: #864638; }
+.account-staff-tools { display: grid; gap: 8px; }
+.account-staff-tools summary { font-size: .87rem; cursor: pointer; color: var(--green); }
+.account-staff-tools details form { margin-top: 9px; }
+
+@media (max-width: 620px) {
+  .account-staff { grid-template-columns: 1fr auto; }
+  .account-staff-tools { grid-column: 1 / -1; }
+}

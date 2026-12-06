@@ -1,16 +1,17 @@
 import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { shopAccess } from '@/lib/insights/access'
 import { Navigation } from '@/components/navigation'
 import { RealtimeOrders } from '@/components/realtime-orders'
+import './navigation.css'
 
 export default async function DashboardLayout({ children }: {children: React.ReactNode}) {
-  const client = await createClient()
-  const { data: { user } } = await client.auth.getUser()
-  if (!user) redirect('/login')
-  const { data: profile, error } = await client.from('profiles').select('full_name,role').eq('id',user.id).maybeSingle()
-  if (error) throw new Error('Chưa thể tải quyền truy cập cửa hàng.')
-  if (!profile) redirect('/login')
+  const access = await shopAccess()
+  if (!access.ok) {
+    if (access.status === 503) throw new Error(access.message)
+    redirect('/login')
+  }
+  const { profile, claims } = access
   return <div className="app-shell"><a className="skip-link" href="#content">Đến nội dung</a>
-    <Navigation name={profile.full_name || user.email || 'Tài khoản'} owner={profile.role === 'owner'}/>
+    <Navigation name={profile.full_name || profile.username || claims.email || 'Tài khoản'} owner={profile.role === 'owner'}/>
     <main className="workspace" id="content">{children}</main><RealtimeOrders/></div>
 }

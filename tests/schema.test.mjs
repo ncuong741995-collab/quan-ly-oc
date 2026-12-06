@@ -18,9 +18,9 @@ test('shop permissions, order lifecycle, inventory and customer totals', async (
   }
   try {
     await db.exec(`
-      create role anon; create role authenticated;
+      create role anon; create role authenticated; create role service_role;
       create schema auth; grant usage on schema auth to authenticated, anon;
-      create table auth.users (id uuid primary key);
+      create table auth.users (id uuid primary key, email text, raw_app_meta_data jsonb, raw_user_meta_data jsonb);
       create function auth.uid() returns uuid language sql stable as
         $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
       create publication supabase_realtime;
@@ -29,7 +29,7 @@ test('shop permissions, order lifecycle, inventory and customer totals', async (
     for (const file of (await readdir(migrations)).filter(name => name.endsWith('.sql')).sort()) {
       await db.exec(await readFile(new URL(file, migrations), 'utf8'))
     }
-    await db.query('insert into auth.users values ($1),($2),($3)', [owner, other, staff])
+    await db.query('insert into auth.users(id) values ($1),($2),($3)', [owner, other, staff])
     await db.query("insert into public.profiles(id,role) values ($1,'owner'),($2,'staff')", [owner, staff])
     await login(owner)
     const customer = await scalar("insert into customers(name) values ('Lan') returning id")
@@ -58,6 +58,17 @@ test('shop permissions, order lifecycle, inventory and customer totals', async (
     await change(first, 'cancelled', 'Khách đổi lịch')
     await change(first, 'cancelled', 'Khách đổi lịch')
     assert.equal(await stock(), 6)
+    await assert.rejects(db.query("select * from claim_discord_notification($1,'cancelled')", [first]))
+    await db.exec('reset role; set role service_role')
+    const claim = (id, event) => db.query('select * from claim_discord_notification($1,$2)', [id, event])
+    assert.equal((await claim(first, 'created')).rows.length, 1)
+    assert.equal((await claim(first, 'created')).rows.length, 0)
+    assert.equal((await claim(first, 'cancelled')).rows.length, 1)
+    assert.equal((await claim(first, 'cancelled')).rows.length, 0)
+    await db.query("select release_discord_notification($1,'cancelled')", [first])
+    assert.equal((await claim(first, 'cancelled')).rows.length, 1)
+    assert.equal((await claim(first, 'unsupported')).rows.length, 0)
+    await login(owner)
     await assert.rejects(change(first, 'completed'))
     await assert.rejects(create([item(1), item(5,second)]))
     await assert.rejects(create([item(0)]))
@@ -66,6 +77,9 @@ test('shop permissions, order lifecycle, inventory and customer totals', async (
     assert.equal(Number(await scalar('select count(*) from orders')), 1)
     assert.equal(Number(await scalar('select total_spent from customer_stats')), 0)
     const sold = await create([item(2),item(1,second)])
+    await db.exec('reset role; set role service_role')
+    assert.equal((await claim(sold, 'cancelled')).rows.length, 0)
+    await login(owner)
     assert.equal(await stock(), 4)
     assert.equal(await stock(second), 0)
     await change(sold, 'shipping')
@@ -103,6 +117,42 @@ test('shop permissions, order lifecycle, inventory and customer totals', async (
     await db.exec('reset role; set role anon')
     await assert.rejects(db.exec('select * from orders'))
     await assert.rejects(change(sold,'completed'))
+    await db.exec('reset role')
+    const enrolled = crypto.randomUUID()
+    const alias = 'store-staff@accounts.nhaoc.invalid'
+    await db.query("insert into auth.users(id,email,raw_user_meta_data) values ($1,$2,$3)", [
+      crypto.randomUUID(), 'untrusted@accounts.nhaoc.invalid', JSON.stringify({shop_username:'untrusted'}),
+    ])
+    await assert.rejects(db.query("insert into auth.users(id,email,raw_app_meta_data) values ($1,$2,$3)", [
+      enrolled, 'wrong@accounts.nhaoc.invalid', JSON.stringify({shop_username:'store-staff'}),
+    ]))
+    await db.query("insert into auth.users(id,email) values ($1,$2)", [enrolled, alias])
+    assert.equal(Number(await scalar("select count(*) from profiles where id=$1", [enrolled])), 0)
+    await db.query("update auth.users set raw_app_meta_data=$2,raw_user_meta_data=$3 where id=$1", [
+      enrolled, JSON.stringify({shop_username:'store-staff'}), JSON.stringify({full_name:'Hà',role:'owner'}),
+    ])
+    await db.query("update auth.users set raw_app_meta_data=$2 where id=$1", [owner, JSON.stringify({shop_username:'owner'})])
+    await login(owner)
+    assert.equal(await scalar("select role from profiles where id=$1", [owner]), 'owner')
+    assert.equal(await scalar("select role from profiles where id=$1", [enrolled]), 'staff')
+    assert.equal(await scalar("select count(*) from profiles where username='untrusted'"), 0)
+    await assert.rejects(db.query('select set_staff_active($1,false)', [owner]))
+    await login(enrolled)
+    assert.equal(await scalar("select count(*) from profiles"), 1)
+    await assert.rejects(db.query('select set_staff_active($1,false)', [staff]))
+    await login(owner)
+    await db.query('select set_staff_active($1,false)', [enrolled])
+    assert.equal(await scalar("select is_active from profiles where id=$1", [enrolled]), false)
+    await login(enrolled)
+    assert.equal(await scalar('select is_shop_member()'), false)
+    assert.equal(Number(await scalar('select count(*) from profiles')), 0)
+    assert.equal(Number(await scalar('select count(*) from customer_stats')), 0)
+    await assert.rejects(change(sold,'completed'))
+    await assert.rejects(create([item(1)]))
+    await login(owner)
+    await db.query('select set_staff_active($1,true)', [enrolled])
+    await login(enrolled)
+    assert.equal(await scalar('select is_shop_member()'), true)
     await db.exec('reset role')
     assert.equal(Number(await scalar("select count(*) from pg_publication_tables where pubname='supabase_realtime' and tablename='orders'")), 1)
   } finally {

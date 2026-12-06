@@ -1,0 +1,40 @@
+.dashboard-loading {
+  display: grid;
+  gap: 25px;
+}
+
+.loading-heading,
+.loading-panel span {
+  border-radius: 8px;
+  background: #e5ebe1;
+}
+
+.loading-heading {
+  width: min(240px, 65%);
+  height: 38px;
+}
+
+.loading-panel {
+  display: grid;
+  gap: 14px;
+  min-height: 164px;
+}
+
+.loading-panel span { height: 12px }
+.loading-panel span:nth-child(2) { width: 85% }
+.loading-panel span:nth-child(3) { width: 70% }
+
+.nav-pending {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  margin-left: auto;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0;
+  animation: nav-show .15s .12s forwards, nav-spin .8s linear infinite;
+}
+
+@keyframes nav-show { to { opacity: 1 } }
+@keyframes nav-spin { to { transform: rotate(360deg) } }

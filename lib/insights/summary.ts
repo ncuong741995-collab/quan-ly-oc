@@ -67,3 +67,13 @@ export function summarizeOrders(sales: Sale[], range: DateRange) {
   return {range,revenue,count:series.reduce((sum,row)=>sum+row.count,0),series,
     customers:[...byCustomer.values()].sort((a,b)=>b.revenue-a.revenue || b.count-a.count || a.name.localeCompare(b.name,'vi'))}
 }
+
+export function summarizeDashboardSales(sales: Sale[], today: string) {
+  const monthStart = periodRange('month', today).from
+  const weekStart = shiftDay(today, -6)
+  const monthly = summarizeOrders(sales, {from:monthStart, to:today})
+  const series = weekStart < monthStart
+    ? summarizeOrders(sales, {from:weekStart, to:today}).series
+    : monthly.series.filter(row => row.date >= weekStart)
+  return {series, monthlyCustomers:monthly.customers}
+}

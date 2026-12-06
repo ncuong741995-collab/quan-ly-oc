@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { notFound, redirect } from "next/navigation";
+import { shopAccess } from "@/lib/insights/access";
 import { Empty, Pagination } from "@/components/operations/list";
 import { DeleteForm } from "@/components/operations/fields";
 import { deleteCustomer } from "../actions";
@@ -9,11 +9,15 @@ import { isId, pageNumber, pageSize, shortDate, statusLabels, vnd, type SearchPa
 export default async function CustomerDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> }) {
   const { id } = await params, filter = await searchParams, page = pageNumber(filter.page);
   if (!isId(id)) notFound();
-  const db = await createClient();
-  const [customer, history, profile] = await Promise.all([
+  const access = await shopAccess();
+  if (!access.ok) {
+    if (access.status === 503) throw new Error(access.message);
+    redirect("/login");
+  }
+  const { db, profile } = access;
+  const [customer, history] = await Promise.all([
     db.from("customer_stats").select("*").eq("id", id).maybeSingle(),
     db.from("orders").select("id,order_code,status,created_at,total_amount", { count: "exact" }).eq("customer_id", id).order("created_at", { ascending: false }).order("id").range((page - 1)*pageSize, page*pageSize-1),
-    db.from("profiles").select("role").maybeSingle(),
   ]);
   if (customer.error || history.error) throw new Error("Chưa tải được hồ sơ và lịch sử mua hàng.");
   const c = customer.data;
@@ -26,5 +30,5 @@ export default async function CustomerDetail({ params, searchParams }: { params:
     </dl><h3>Ghi chú chăm sóc</h3><p style={{whiteSpace:"pre-wrap"}}>{c.notes || "Chưa có ghi chú."}</p></section>
     <section className="panel ops-pane"><h2>Lịch sử mua hàng</h2>{history.data.length ? <div className="table-wrap"><table className="ops-table"><thead><tr><th>Mã đơn</th><th>Ngày tạo</th><th>Trạng thái</th><th>Tổng tiền</th></tr></thead><tbody>{history.data.map(o => <tr key={o.id}><td><Link href={"/orders/" + o.id}>{o.order_code}</Link></td><td>{shortDate(o.created_at)}</td><td>{statusLabels[o.status as Status]}</td><td>{vnd(o.total_amount)}</td></tr>)}</tbody></table></div> : <Empty>Chưa có đơn hàng để hiển thị.</Empty>}
       <Pagination path={"/customers/" + id} params={filter} total={history.count ?? 0} page={page} /></section>
-    {profile.data?.role === "owner" && <DeleteForm action={deleteCustomer.bind(null, id, c.updated_at)} name="khách hàng" />}</>;
+    {profile.role === "owner" && <DeleteForm action={deleteCustomer.bind(null, id, c.updated_at)} name="khách hàng" />}</>;
 }

@@ -7,9 +7,9 @@ import { LoginForm } from './form'
 export const metadata = { title: 'Đăng nhập' }
 export default async function LoginPage() {
   const client = await createClient()
-  const { data: { user } } = await client.auth.getUser()
-  if (user) {
-    const { data } = await client.from('profiles').select('id').eq('id', user.id).maybeSingle()
+  const { data: identity } = await client.auth.getClaims()
+  if (identity?.claims.sub) {
+    const { data } = await client.from('profiles').select('id').eq('id', identity.claims.sub).maybeSingle()
     if (data) redirect('/')
   }
   return <main className="login-shell">

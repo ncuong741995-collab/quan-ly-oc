@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { chromium, expect } from "@playwright/test";
 
-const { TEST_BASE_URL, TEST_EMAIL, TEST_PASSWORD, TEST_RUN_ID } = process.env;
-assert.ok(TEST_BASE_URL && TEST_EMAIL && TEST_PASSWORD, "Set TEST_BASE_URL, TEST_EMAIL and TEST_PASSWORD.");
+const { TEST_BASE_URL, TEST_USERNAME, TEST_PASSWORD, TEST_RUN_ID } = process.env;
+assert.ok(TEST_BASE_URL && TEST_USERNAME && TEST_PASSWORD, "Set TEST_BASE_URL, TEST_USERNAME and TEST_PASSWORD.");
 assert.match(TEST_RUN_ID || "", /^[A-Za-z0-9-]{1,60}$/, "Set TEST_RUN_ID to a unique alphanumeric run identifier.");
 const base = new URL(TEST_BASE_URL).origin;
 const customerName = "TEST " + TEST_RUN_ID + " khách";
@@ -26,7 +26,7 @@ async function expectNoOverflow() {
 try {
   await page.goto("/orders");
   await verify(page).toHaveURL(/\/login$/);
-  await page.getByLabel("Email", { exact: true }).fill(TEST_EMAIL);
+  await page.getByLabel("Tên tài khoản", { exact: true }).fill(TEST_USERNAME);
   await page.getByLabel("Mật khẩu", { exact: true }).fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
   await verify(page.getByRole("heading", { name: "Tổng quan", exact: true })).toBeVisible();
@@ -38,6 +38,7 @@ try {
   await save("Lưu khách hàng", "customers");
   const customerURL = page.url();
   await verify(page.getByRole("heading", { name: customerName })).toBeVisible();
+  await verify(page.getByRole("button", { name: "Xóa khách hàng", exact:true })).toBeVisible();
   await page.getByRole("link", { name: "Chỉnh sửa", exact: true }).click();
   await page.getByLabel("Địa chỉ").fill("Địa chỉ kiểm thử");
   await save("Lưu khách hàng", "customers");
@@ -51,6 +52,7 @@ try {
   await page.getByLabel("Ngưỡng cảnh báo").fill("4");
   await save("Lưu sản phẩm", "products");
   const productURL = page.url();
+  await verify(page.getByRole("button", { name: "Xóa sản phẩm", exact:true })).toBeVisible();
 
   async function createOrder(quantity, initialState) {
     await page.goto(customerURL);
@@ -111,6 +113,7 @@ try {
 
   await page.goto("/reports");
   await verify(page.getByRole("heading", {name:"Báo cáo kinh doanh"})).toBeVisible();
+  await verify(page.locator('[aria-label="Biểu đồ doanh thu theo ngày"] .recharts-surface').first()).toBeVisible();
   const downloadEvent = page.waitForEvent("download");
   await page.getByRole("link", {name:"Xuất Excel"}).click();
   const download = await downloadEvent;

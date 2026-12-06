@@ -14,12 +14,16 @@ async function pages<T>(load:(offset:number,last:number)=>PromiseLike<Result<T>>
   }
 }
 
-export async function salesSummary(db:ShopDB, range:DateRange) {
+export async function completedSales(db:ShopDB, range:DateRange) {
   const [start,end] = bounds(range)
-  const sales = await pages<Sale>((offset,last)=>db.from('orders')
+  return pages<Sale>((offset,last)=>db.from('orders')
     .select('customer_id,customers(name),total_amount,completed_at')
     .eq('status','completed').gte('completed_at',start).lt('completed_at',end)
     .order('id').range(offset,last).returns<Sale[]>())
+}
+
+export async function salesSummary(db:ShopDB, range:DateRange) {
+  const sales = await completedSales(db, range)
   return summarizeOrders(sales,range)
 }
 

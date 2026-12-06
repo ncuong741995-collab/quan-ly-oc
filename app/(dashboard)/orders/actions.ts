@@ -1,6 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { notifyOrder } from "@/lib/notify";
 import { isId, mutationError, payments, searchTerm, statusLabels, textField, type ActionResult, type ClientOption, type ItemOption } from "@/lib/operations";
@@ -39,7 +40,7 @@ export async function placeOrder(_: ActionResult, form: FormData): Promise<Actio
     p_notes: notes || null, p_status: status, p_request_id: request,
   });
   if (error) return { error: mutationError(error) };
-  await notifyOrder(data, "created").catch(() => undefined);
+  after(() => notifyOrder(data, "created"));
   revalidatePath("/", "layout");
   redirect("/orders/" + data);
 }
@@ -50,7 +51,7 @@ export async function updateStatus(id: string, _: ActionResult, form: FormData):
   const db = await createClient();
   const { error } = await db.rpc("change_order_status", { p_order_id: id, p_status: status, p_reason: status === "cancelled" ? reason : null });
   if (error) return { error: mutationError(error) };
-  if (status === "cancelled") await notifyOrder(id, "cancelled").catch(() => undefined);
+  if (status === "cancelled") after(() => notifyOrder(id, "cancelled"));
   revalidatePath("/", "layout");
   return { saved: "Đã cập nhật trạng thái." };
 }
