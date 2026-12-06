@@ -12,6 +12,8 @@ function Picker<T extends {id:string}>({ title, placeholder, initial, search, di
 }) {
   const [query, setQuery] = useState(""), [results, setResults] = useState(initial);
   const [error, setError] = useState(false), [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true); }, []);
   useEffect(() => {
     if (!query.trim()) { setResults(initial); setBusy(false); setError(false); return; }
     let active = true;
@@ -23,21 +25,22 @@ function Picker<T extends {id:string}>({ title, placeholder, initial, search, di
     }, 250);
     return () => { active = false; clearTimeout(timeout); };
   }, [query, initial, search]);
-  return <div className="ops-form"><label>{title}<input type="search" placeholder={placeholder} value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if(e.key === "Enter") e.preventDefault(); }} /></label>
+  return <div className="ops-form"><label>{title}<input disabled={!ready} type="search" placeholder={placeholder} value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if(e.key === "Enter") e.preventDefault(); }} /></label>
     <div className="ops-choice" aria-live="polite">{busy ? <small>Đang tìm…</small> : error ? <small role="alert">Chưa tải được kết quả. Vui lòng tìm lại.</small> : results.length ?
-      results.map(item => <button type="button" key={item.id} onClick={() => select(item)}>{display(item)}<span aria-hidden="true">＋</span></button>) : <small>Chưa tìm thấy kết quả.</small>}</div></div>;
+      results.map(item => <button disabled={!ready} type="button" key={item.id} onClick={() => select(item)}>{display(item)}<span aria-hidden="true">＋</span></button>) : <small>Chưa tìm thấy kết quả.</small>}</div></div>;
 }
 
 export function OrderForm({ customers, products, selected, requestId }: {
   customers: ClientOption[]; products: ItemOption[]; selected: ClientOption | null; requestId: string;
 }) {
   const [customer, setCustomer] = useState(selected);
+  const [submissionId] = useState(requestId);
   const [items, setItems] = useState<{ product: ItemOption; quantity: string }[]>([]);
   const [state, send] = useActionState(placeOrder, {});
   function add(product: ItemOption) {
     setItems(rows => rows.some(r => r.product.id === product.id) ? rows.map(r => r.product.id === product.id ? { ...r, quantity: String(Number(r.quantity) + 1) } : r) : [...rows, { product, quantity: "1" }]);
   }
-  return <form action={send} className="ops-form"><input type="hidden" name="request_id" value={requestId} /><input type="hidden" name="customer_id" value={customer?.id || ""} />
+  return <form action={send} className="ops-form"><input type="hidden" name="request_id" value={submissionId} /><input type="hidden" name="customer_id" value={customer?.id || ""} />
     <h2>Khách hàng</h2>{customer ? <div className="ops-line"><strong>{customer.name} {customer.phone && " · " + customer.phone}</strong><button className="btn secondary" type="button" onClick={() => setCustomer(null)}>Đổi khách</button></div> :
     <><Picker title="Chọn khách hàng" placeholder="Tìm tên hoặc số điện thoại" initial={customers} search={findCustomers} display={c => c.name + (c.phone ? " · " + c.phone : "")} select={setCustomer} />
     {!customers.length && <Link href="/customers/new">Thêm khách hàng</Link>}</>}
