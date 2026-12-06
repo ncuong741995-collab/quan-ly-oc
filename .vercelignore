@@ -3,11 +3,11 @@ quyen-nen-tang.md
 *.age
 .env*
 .git
-.github
-.next
-node_modules
-supabase
-tests
+/.github/
+/.next/
+/node_modules/
+/supabase/
+/tests/
 *.log
 test-results
 *.tsbuildinfo
