@@ -1,0 +1,19 @@
+.ops-form{display:grid;gap:1rem;max-width:56rem}
+.ops-form label,.ops-search label,.ops-status label{display:grid;gap:.38rem;font-size:.87rem;font-weight:600;min-width:0}
+.ops-form input:not([type=checkbox]),.ops-form select,.ops-form textarea,.ops-search input,.ops-search select,.ops-status input,.ops-status select{width:100%;min-width:0}
+.ops-form textarea{min-height:5rem;resize:vertical}
+.ops-cols,.ops-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem}
+.ops-actions,.ops-search,.ops-pager,.ops-line{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem}
+.ops-search{align-items:end;margin:0 0 1rem}.ops-search label:first-child{flex:1 1 12rem}
+.ops-empty{text-align:center;padding:2.8rem 1rem;color:#61706a}.ops-empty svg{margin:auto}
+.ops-pager{justify-content:flex-end;margin:1rem 0;color:#52605b}.ops-low,.ops-error{color:#aa3828;font-weight:600}.ops-error{background:#fff0eb;padding:.65rem;border-radius:.4rem}
+.ops-details{margin:1rem 0}.ops-details dt{font-size:.79rem;color:#64736b}.ops-details dd{margin:.2rem 0;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
+.ops-pane{margin:1.15rem 0}.ops-back{display:inline-block;margin-bottom:1rem}.ops-status{display:flex;align-items:end;flex-wrap:wrap;gap:.4rem}.ops-status input,.ops-status select{max-width:12rem}
+.ops-table{width:100%;white-space:nowrap}.ops-table a{font-weight:600;text-decoration:underline;text-decoration-color:#aab8b0;text-underline-offset:.22em}
+.ops-choice{display:grid;gap:.4rem;max-height:15rem;overflow:auto;align-content:start}
+.ops-choice button{text-align:left;width:100%;display:flex;justify-content:space-between;gap:.5rem;border:1px solid #dce4df;border-radius:.45rem;background:white;color:inherit;padding:.6rem}
+.ops-choice button:focus-visible,.ops-choice button:hover{border-color:#38745d}.ops-line{justify-content:space-between}
+.ops-entry{display:grid;grid-template-columns:minmax(0,1fr) 5rem auto;gap:.5rem;align-items:center;padding:.65rem 0;border-bottom:1px solid #e1e7e3}
+.ops-entry small{display:block}.ops-totals{display:flex;justify-content:space-between;gap:1rem;font-size:1.16rem}
+.ops-tags{display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0}.ops-tags span{padding:.15rem .5rem;border-radius:.4rem;background:#eaf2ec}
+.ops-status .ops-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}

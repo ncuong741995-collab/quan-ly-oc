@@ -1,0 +1,14 @@
+quyen-nen-tang.md
+.env*
+!.env.example
+.vercel
+.next
+node_modules
+*.tsbuildinfo
+*.log
+test-results
+playwright-report
+supabase/.temp
+supabase/.branches
+.supabase
+shop-backup.key
